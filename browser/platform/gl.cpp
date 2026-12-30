@@ -123,7 +123,7 @@ extern "C" void *__wrap_SDL_GL_GetProcAddress( const char *pName )
 
 // ---------------------------------------------------------------- the page
 
-bool g_bClipDistances, g_bParallelCompile, g_bShortTextures;
+bool g_bClipDistances, g_bParallelCompile, g_bShortTextures, g_bReadBack;
 static bool s_bVsync = true;
 static EMSCRIPTEN_WEBGL_CONTEXT_HANDLE s_hContext;
 
@@ -147,6 +147,7 @@ extern "C" SDL_GLContext __wrap_SDL_GL_CreateContext( SDL_Window * )
 	g_bClipDistances = emscripten_webgl_enable_extension( s_hContext, "WEBGL_clip_cull_distance" );
 	g_bParallelCompile = emscripten_webgl_enable_extension( s_hContext, "KHR_parallel_shader_compile" );
 	g_bShortTextures = emscripten_webgl_enable_extension( s_hContext, "EXT_texture_norm16" );
+	g_bReadBack = EM_ASM_INT( { return navigator.userAgent.includes( "Firefox" ); } );
 	EM_ASM( {
 		const names = GLctx.getExtension( 'WEBGL_debug_renderer_info' );
 		out( 'webgl: drawing with ' + GLctx.getParameter( names ? names.UNMASKED_RENDERER_WEBGL : GLctx.RENDERER ) );

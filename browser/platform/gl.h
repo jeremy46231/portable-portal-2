@@ -170,7 +170,7 @@ struct State_t
 };
 extern State_t g_State;
 // what firefox lacks
-extern bool g_bClipDistances, g_bParallelCompile, g_bShortTextures;
+extern bool g_bClipDistances, g_bParallelCompile, g_bShortTextures, g_bReadBack;
 int ProgramsUnderway();
 void Programs_FrameEnd( double budget );
 
@@ -181,7 +181,7 @@ void CopyRect( GLuint source, const float *pSourceRect, const int *pDestRect, bo
 // puts the average alpha of a picture, which its last level holds, into queries: each says whether one bit is set, and the
 // highest bit means 1
 enum { SHARE_BITS = 13 };
-void DrawShareBits( GLuint picture, int level, const GLuint *pQueries );
+void DrawShare( GLuint picture, int level, GLuint buffer, const GLuint *pQueries = NULL );
 
 // puts aside everything but the program's own settings, for a draw that togl did not ask for
 void SuspendState();

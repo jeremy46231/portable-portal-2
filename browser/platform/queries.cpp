@@ -1,7 +1,8 @@
 // occlusion queries. webgl says only whether anything was visible, which is enough for glows. automatic exposure needs to
 // know how many pixels passed its alpha test. that draw is repeated in a small picture, whose average is the share that
 // passed, and one more query for each bit of that number brings it back. reading pixels back would be simpler, but chrome
-// 159 stops the game for it until the graphics process has caught up
+// 159 stops the game for it until the graphics process has caught up. firefox is the other way round: each question about a
+// query waits for its graphics process, so there the number goes through a buffer, which is read once a fence has passed
 
 #include <stdint.h>
 #include <map>
@@ -17,6 +18,8 @@ struct Count_t
 	GLuint m_nResult;
 	bool m_bDrawn;			// the picture waits for the end of the game's query
 	bool m_bWaiting;		// the bits are on their way, and m_nResult is old
+	GLuint m_buffer;		// with g_bReadBack, these two take the place of m_bits
+	GLsync m_fence;
 };
 
 static std::map< GLuint, Count_t > s_Counts;
@@ -30,6 +33,8 @@ static void Forget( GLuint query )
 	if ( found == s_Counts.end() )
 		return;
 	glDeleteQueries( SHARE_BITS, found->second.m_bits );
+	glDeleteBuffers( 1, &found->second.m_buffer );
+	glDeleteSync( found->second.m_fence );
 	s_Counts.erase( found );
 }
 
@@ -85,10 +90,24 @@ void Web_glEndQueryARB( GLenum )
 	if ( found == s_Counts.end() || !found->second.m_bDrawn )
 		return;
 	Count_t &wanted = found->second;
-	if ( !wanted.m_bits[0] )
-		glGenQueries( SHARE_BITS, wanted.m_bits );
 	MakeMipmaps( s_Picture );
-	DrawShareBits( s_Picture, LEVELS - 1, wanted.m_bits );
+	if ( g_bReadBack )
+	{
+		if ( !wanted.m_buffer )
+		{
+			glGenBuffers( 1, &wanted.m_buffer );
+			glBindBuffer( GL_PIXEL_PACK_BUFFER, wanted.m_buffer );
+			glBufferData( GL_PIXEL_PACK_BUFFER, 4, NULL, GL_STREAM_READ );
+		}
+		DrawShare( s_Picture, LEVELS - 1, wanted.m_buffer );
+		wanted.m_fence = glFenceSync( GL_SYNC_GPU_COMMANDS_COMPLETE, 0 );
+	}
+	else
+	{
+		if ( !wanted.m_bits[0] )
+			glGenQueries( SHARE_BITS, wanted.m_bits );
+		DrawShare( s_Picture, LEVELS - 1, 0, wanted.m_bits );
+	}
 	wanted.m_bDrawn = false;
 	wanted.m_bWaiting = true;
 }
@@ -98,14 +117,31 @@ static void Collect( Count_t &wanted )
 	if ( !wanted.m_bWaiting )
 		return;
 	GLuint share = 0;
-	for ( int i = SHARE_BITS; i--; )
+	if ( g_bReadBack )
 	{
-		GLuint value = 0;
-		glGetQueryObjectuiv( wanted.m_bits[i], GL_QUERY_RESULT_AVAILABLE, &value );
-		if ( !value )
+		GLint status = GL_UNSIGNALED;
+		glGetSynciv( wanted.m_fence, GL_SYNC_STATUS, 1, NULL, &status );
+		if ( status != GL_SIGNALED )
 			return;
-		glGetQueryObjectuiv( wanted.m_bits[i], GL_QUERY_RESULT, &value );
-		share |= ( value != 0 ) << i;
+		uint8_t pixel[4] = {};
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, wanted.m_buffer );
+		glGetBufferSubData( GL_PIXEL_PACK_BUFFER, 0, sizeof( pixel ), pixel );
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, 0 );
+		glDeleteSync( wanted.m_fence );
+		wanted.m_fence = NULL;
+		share = pixel[0] | pixel[1] << 8;
+	}
+	else
+	{
+		for ( int i = SHARE_BITS; i--; )
+		{
+			GLuint value = 0;
+			glGetQueryObjectuiv( wanted.m_bits[i], GL_QUERY_RESULT_AVAILABLE, &value );
+			if ( !value )
+				return;
+			glGetQueryObjectuiv( wanted.m_bits[i], GL_QUERY_RESULT, &value );
+			share |= ( value != 0 ) << i;
+		}
 	}
 	wanted.m_bWaiting = false;
 	wanted.m_nResult = (uint64_t)share * wanted.m_nPixels >> ( SHARE_BITS - 1 );

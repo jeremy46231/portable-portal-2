@@ -829,6 +829,12 @@ void CThreadPool::ChangePriority( CJob *pJob, JobPriority_t priority )
 
 int CThreadPool::ExecuteToPriority( JobPriority_t iToPriority, JobFilter_t pfnFilter )
 {
+#ifdef __wasm__
+	// suspending waits for each thread to leave its wait for a job, up to 100 ms, and search paths are added one
+	// after another while the game loads. with no job queued or running there is nothing to suspend them for
+	if ( !m_nJobs )
+		return 0;
+#endif
 	if ( !THREADED_EXECUTETOPRIORITY || pfnFilter )
 	{
 		SuspendExecution();

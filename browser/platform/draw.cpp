@@ -865,7 +865,7 @@ void CopyRect( GLuint source, const float *pSourceRect, const int *pDestRect, bo
 	RestoreState();
 }
 
-void DrawShareBits( GLuint picture, int level, const GLuint *pQueries )
+void DrawShare( GLuint picture, int level, GLuint buffer, const GLuint *pQueries )
 {
 	static GLuint s_Program, s_Framebuffer;
 	static GLint s_nLevel, s_nBit;
@@ -877,7 +877,8 @@ void DrawShareBits( GLuint picture, int level, const GLuint *pQueries )
 		glAttachShader( s_Program, Compile( GL_FRAGMENT_SHADER, "#version 300 es\nprecision highp float;\nprecision highp int;\n"
 			"uniform highp sampler2D picture;\nuniform int level;\nuniform int bit;\nuniform float one;\nout vec4 color;\nvoid main()\n{\n"
 			"int share = int( clamp( texelFetch( picture, ivec2( 0 ), level ).a, 0.0, 1.0 ) * one + 0.5 );\n"
-			"if ( ( share >> bit & 1 ) == 0 ) discard;\ncolor = vec4( 1.0 );\n}\n" ) );
+			"if ( bit < 0 ) color = vec4( share & 255, share >> 8, 0, 255 ) / 255.0;\n"
+			"else if ( ( share >> bit & 1 ) == 0 ) discard;\nelse color = vec4( 1.0 );\n}\n" ) );
 		glLinkProgram( s_Program );
 		s_nLevel = glGetUniformLocation( s_Program, "level" );
 		s_nBit = glGetUniformLocation( s_Program, "bit" );
@@ -899,7 +900,15 @@ void DrawShareBits( GLuint picture, int level, const GLuint *pQueries )
 	glUniform1f( glGetUniformLocation( s_Program, "one" ), 1 << ( SHARE_BITS - 1 ) );
 	glViewport( 0, 0, 1, 1 );
 	BindReal( 0, TARGET_2D, picture );
-	for ( int i = 0; i < SHARE_BITS; i++ )
+	if ( buffer )
+	{
+		glUniform1i( s_nBit, -1 );
+		glDrawArrays( GL_TRIANGLES, 0, 3 );
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, buffer );
+		glReadPixels( 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, NULL );
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, 0 );
+	}
+	for ( int i = 0; i < SHARE_BITS && !buffer; i++ )
 	{
 		glUniform1i( s_nBit, i );
 		glBeginQuery( GL_ANY_SAMPLES_PASSED, pQueries[i] );
