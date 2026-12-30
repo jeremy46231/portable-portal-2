@@ -730,6 +730,13 @@ static bool PrepareDraw( int baseVertex )
 		// for everything, and so do draws that fill the screen
 		if ( !IsDone( pEntry->m_name, false ) && s_nSwitches & DEPTH_TEST && start - s_flFrameStart < 100 )
 		{
+			// without a way to ask, programs finish in order. this one is wanted now, not after all that wait for a first draw
+			if ( !g_bParallelCompile )
+			{
+				auto wanted = std::find( s_Started.begin(), s_Started.end(), std::make_pair( s_pProgram->m_name, alphaFunc ) );
+				if ( wanted != s_Started.end() )
+					std::rotate( s_Started.begin(), wanted, wanted + 1 );
+			}
 			g_GLStats.m_nSkipped++;
 			return false;
 		}

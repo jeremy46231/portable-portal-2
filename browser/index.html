@@ -160,8 +160,8 @@ async function saveTimes()
 }
 if ( !crossOriginIsolated )
 	fail( 'This page needs shared memory, which this browser or connection does not allow' );
-else if ( !WebAssembly.Suspending || !document.createElement( 'canvas' ).getContext( 'webgl2' )?.getExtension( 'WEBGL_clip_cull_distance' ) )
-	fail( 'This browser cannot run the game. It needs Chrome 137, Safari 27, or a newer version of either. Open the link you were given in one of those browsers' );
+else if ( !WebAssembly.Suspending || !document.createElement( 'canvas' ).getContext( 'webgl2' ) )
+	fail( 'This browser cannot run the game. It needs Chrome 137, Firefox 153, Safari 27, or a newer version of one of them. Open the link you were given in one of those browsers' );
 // about how large the program is. a host that compresses it does not say
 const programBytes = 40e6;
 async function countProgram( reply )

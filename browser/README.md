@@ -12,7 +12,7 @@ python3 browser/content.py home                # only for tests: the home-made m
 python3 browser/serve.py build_browser/retail --port 8080
 ```
 
-Then open `http://127.0.0.1:8080/`. It needs Chrome 137 or Safari 27, because it pauses WebAssembly between frames (JSPI) and clips portals with `WEBGL_clip_cull_distance`, which Firefox 162 lacks. The page says so in a browser that lacks either. Only Chrome is tested, apart from a look at both maps in Safari's engine. It opens the main menu. `?map=sp_a2_laser_stairs` starts at that level, and `?args=` replaces all launch options.
+Then open `http://127.0.0.1:8080/`. It needs Chrome 137, Firefox 153 or Safari 27, because it pauses WebAssembly between frames (JSPI). The page says so in a browser that lacks it. Firefox has no `WEBGL_clip_cull_distance`, so there the pixel shaders clip portals. Chrome is tested. Safari's engine has had a look at both maps, and Firefox 162 has run the home-made map, which looks as it does in Chrome. It has no portals to draw. It opens the main menu. `?map=sp_a2_laser_stairs` starts at that level, and `?args=` replaces all launch options.
 
 The game loads as soon as the page opens. Browsers want one click or key before a page plays sound and takes the mouse. Menus and the Puzzle Maker show a cursor, and the page never draws over the game.
 

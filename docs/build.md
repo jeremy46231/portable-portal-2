@@ -138,7 +138,7 @@ Object files do not notice the change, so add `-f` when you switch.
 
 ## Building for the browser
 
-The game also runs in a web page, as WebAssembly that draws with WebGL 2. It needs Chrome 137, a browser built on it, or Safari 27, and only Chrome is tested. On a Mac or Linux:
+The game also runs in a web page, as WebAssembly that draws with WebGL 2. It needs Chrome 137, a browser built on it, Firefox 153 or Safari 27. Chrome is the tested one. On a Mac or Linux:
 
 ```bash
 browser/setup.sh                      # Emscripten, pinned, into build_browser
